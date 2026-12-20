@@ -1,0 +1,20 @@
+<header class="bar">
+<div class="bar-in">
+<a class="brand" href="#inicio"><b aria-hidden="true">✦</b><span data-en="Gnostic texts">Textos gnósticos</span></a>
+<span class="fs"><button type="button" onclick="letra(-1)" aria-label="Letra más pequeña / Smaller type">A−</button><button type="button" onclick="letra(1)" aria-label="Letra más grande / Larger type">A+</button></span>
+<nav class="tabs" aria-label="Navegación">
+<a class="tab" href="#inicio" id="tab-inicio" data-en="Home">Inicio</a>
+<button id="btn-books" type="button" data-en="Books">Libros</button>
+<button id="btn-index" type="button" data-en="Index">Índice</button>
+<button id="btn-search" type="button" aria-expanded="false" data-en="Search">Buscar</button>
+</nav>
+</div>
+<div class="bar-sub">
+<span class="langseg" role="group" aria-label="Idioma / Language"><button id="lang-es" type="button" class="activo">Español</button><button id="lang-en" type="button">English</button></span>
+</div>
+<div id="where" aria-live="polite"></div>
+<div id="searchwrap" hidden>
+<div id="searchrow"><input id="q" type="search" placeholder="Buscar en los sesenta y un textos: «reino», «Barbelo», «dicho 77», «capítulo 32»…" aria-label="Buscar en los sesenta y un textos"></div>
+<div id="results" hidden></div>
+</div>
+</header>

@@ -1,0 +1,410 @@
+<script id="kit-js">
+/* ===== Kit de lectura compartido =====
+   Mismas funciones en los cuatro proyectos: tema claro/oscuro, marcadores con notas,
+   copiar cita, «continuar leyendo», atajos de teclado, copia de seguridad y estado
+   sin conexión. Todo se guarda en este dispositivo (localStorage). Cada proyecto
+   solo aporta un pequeño «adaptador» (KIT.init) que dice qué es una unidad de texto. */
+(function(){
+"use strict";
+var APP=window.KIT_APP||"app";
+var KIT=window.KIT={};
+var cfg=null, cur=null, noteRec=null, deferredInstall=null, mem={}, lastFocus=null;
+
+/* ---------- almacenamiento ---------- */
+function sk(k){return "kit:"+APP+":"+k}
+var store={
+  get:function(k,d){try{var v=localStorage.getItem(sk(k));return v==null?d:JSON.parse(v)}catch(e){return (k in mem)?mem[k]:d}},
+  set:function(k,v){mem[k]=v;try{localStorage.setItem(sk(k),JSON.stringify(v))}catch(e){}}
+};
+KIT.store=store;
+KIT.pref=function(k,d){var p=store.get("prefs",{});return (p&&k in p)?p[k]:d};
+KIT.setPref=function(k,v){var p=store.get("prefs",{})||{};p[k]=v;store.set("prefs",p)};
+
+/* ---------- textos de la interfaz ---------- */
+var I18N={
+ es:{marks:"Marcadores",panel:"Marcadores y ajustes",theme:"Cambiar tema",mark:"Marcar",marked:"Marcado",copy:"Copiar",copied:"Copiado",
+  copyFail:"No se pudo copiar",note:"Nota",share:"Compartir",close:"Cerrar",resume:"Continuar leyendo",noMarks:"Aún no tienes marcadores. Toca un versículo, aleya o párrafo para guardarlo, copiarlo o añadirle una nota.",
+  open:"Abrir",del:"Quitar",added:"Marcador guardado",removed:"Marcador quitado",noteFor:"Nota para",save:"Guardar",cancel:"Cancelar",notePh:"Escribe tu nota…",
+  filter:"Filtrar marcadores…",settings:"Ajustes",themeLbl:"Tema",auto:"Auto",light:"Claro",dark:"Oscuro",backup:"Copia de seguridad",
+  exp:"Exportar",imp:"Importar",imported:function(n){return n+" marcador(es) importado(s)"},badFile:"El archivo no es una copia válida",install:"Instalar app",
+  keys:"Atajos de teclado",kSearch:"Buscar",kPanel:"Marcadores y ajustes",kTheme:"Cambiar tema",kNav:"Capítulo / texto anterior y siguiente",kEsc:"Cerrar paneles",
+  offline:"Sin conexión · leyendo desde el dispositivo",hint:"Toca un texto para copiarlo, marcarlo o anotarlo.",noResults:"Sin coincidencias.",
+  tipTitle:"Cómo usar"},
+ en:{marks:"Bookmarks",panel:"Bookmarks and settings",theme:"Change theme",mark:"Bookmark",marked:"Bookmarked",copy:"Copy",copied:"Copied",
+  copyFail:"Could not copy",note:"Note",share:"Share",close:"Close",resume:"Continue reading",noMarks:"No bookmarks yet. Tap a paragraph to save it, copy it or add a note.",
+  open:"Open",del:"Remove",added:"Bookmark saved",removed:"Bookmark removed",noteFor:"Note for",save:"Save",cancel:"Cancel",notePh:"Write your note…",
+  filter:"Filter bookmarks…",settings:"Settings",themeLbl:"Theme",auto:"Auto",light:"Light",dark:"Dark",backup:"Backup",
+  exp:"Export",imp:"Import",imported:function(n){return n+" bookmark(s) imported"},badFile:"That file is not a valid backup",install:"Install app",
+  keys:"Keyboard shortcuts",kSearch:"Search",kPanel:"Bookmarks and settings",kTheme:"Change theme",kNav:"Previous / next chapter or text",kEsc:"Close panels",
+  offline:"Offline · reading from this device",hint:"Tap a text to copy, bookmark or annotate it.",noResults:"No matches.",
+  tipTitle:"How to use"}
+};
+function T(k){var l=(cfg&&cfg.lang&&cfg.lang())||"es";var d=I18N[l]||I18N.es;var v=d[k];return v===undefined?I18N.es[k]:v}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function $(s,r){return (r||document).querySelector(s)}
+function tidy(s){return String(s||"").replace(/[ \t\u00a0]+/g," ").replace(/ *\n+ */g,"\n").trim()}
+function squash(s,n){s=String(s||"").replace(/\s+/g," ").trim();return (n&&s.length>n)?s.slice(0,n-1).trim()+"…":s}
+
+/* ---------- tema ---------- */
+var THEMES=["auto","light","dark"], origTC=null;
+function applyTheme(t){
+  var r=document.documentElement;
+  if(t==="light"||t==="dark")r.setAttribute("data-theme",t);else{t="auto";r.removeAttribute("data-theme")}
+  var cs=document.querySelector('meta[name="color-scheme"]');
+  if(cs)cs.setAttribute("content",t==="auto"?"dark light":t);
+  var tcs=document.querySelectorAll('meta[name="theme-color"]');
+  if(origTC===null)origTC=Array.prototype.map.call(tcs,function(m){return m.getAttribute("content")});
+  Array.prototype.forEach.call(tcs,function(m,i){m.setAttribute("content",t==="light"?"#faf6ec":t==="dark"?"#111111":(origTC[i]||"#111111"))});
+}
+function getTheme(){var t=store.get("theme","auto");return THEMES.indexOf(t)>=0?t:"auto"}
+function setTheme(t){store.set("theme",t);applyTheme(t);if(!$("#kit-panel").hidden)renderPanel()}
+function cycleTheme(){var t=THEMES[(THEMES.indexOf(getTheme())+1)%3];setTheme(t);toast(T("themeLbl")+": "+T(t))}
+applyTheme(getTheme());
+KIT.theme=function(){return getTheme()};
+
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredInstall=e});
+window.addEventListener("appinstalled",function(){deferredInstall=null});
+
+/* ---------- marcadores ---------- */
+function marks(){var m=store.get("marks",[]);return Array.isArray(m)?m:[]}
+function markIndex(){var o={};marks().forEach(function(m){o[m.key]=m});return o}
+function mkRec(rec,note){return {key:rec.key,ref:rec.ref,text:squash(rec.text,240),href:rec.href||"",data:rec.data||null,note:note||"",t:Date.now()}}
+function toggleMark(rec){
+  var m=marks(),i=m.findIndex(function(k){return k.key===rec.key});
+  if(i>=0){m.splice(i,1);toast(T("removed"))}else{m.push(mkRec(rec));toast(T("added"))}
+  store.set("marks",m);afterMarksChange();
+}
+function setNote(rec,text){
+  var m=marks(),i=m.findIndex(function(k){return k.key===rec.key});
+  text=String(text||"").trim();
+  if(i>=0)m[i].note=text;else m.push(mkRec(rec,text));
+  store.set("marks",m);afterMarksChange();
+}
+function afterMarksChange(){
+  refresh();updateCount();updateBar();
+  if(!$("#kit-panel").hidden)renderPanel();
+}
+function updateCount(){var c=$("#kit-btn-marks .kit-count");if(c){var n=marks().length;c.textContent=n?String(n):""}}
+
+/* marca visualmente las unidades ya guardadas */
+function refresh(){
+  if(!cfg)return;
+  var root=cfg.scope?cfg.scope():document;if(!root)return;
+  var idx=markIndex();
+  Array.prototype.forEach.call(root.querySelectorAll(cfg.units),function(u){
+    var r=null;try{r=cfg.unit(u)}catch(e){}
+    u.classList.toggle("kit-marked",!!(r&&idx[r.key]));
+  });
+}
+KIT.refresh=refresh;
+var rt=0;function sched(){clearTimeout(rt);rt=setTimeout(function(){closeBarIfGone();refresh()},60)}
+
+/* ---------- avisos ---------- */
+var tt=0;
+function toast(msg){var e=$("#kit-toast");if(!e)return;e.textContent=msg;e.hidden=false;clearTimeout(tt);tt=setTimeout(function(){e.hidden=true},1900)}
+KIT.toast=toast;
+
+/* ---------- copiar y compartir ---------- */
+function linkFor(rec){
+  if(!/^https?:$/.test(location.protocol))return "";
+  if(cfg.link)return cfg.link(rec)||"";
+  return rec.href?location.origin+location.pathname+rec.href:"";
+}
+function citation(rec){var u=linkFor(rec);return "«"+tidy(rec.text).slice(0,6000)+"»\n— "+rec.ref+(u?"\n"+u:"")}
+function copyToClipboard(s){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(s);
+  return new Promise(function(res,rej){
+    var ta=document.createElement("textarea");ta.value=s;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0";
+    document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+    ta.remove();ok?res():rej(new Error("copy"));
+  });
+}
+function doCopy(rec){copyToClipboard(citation(rec)).then(function(){toast(T("copied"))},function(){toast(T("copyFail"))})}
+function doShare(rec){
+  if(!navigator.share)return doCopy(rec);
+  var d={text:"«"+tidy(rec.text).slice(0,2000)+"»\n— "+rec.ref};var u=linkFor(rec);if(u)d.url=u;
+  navigator.share(d).catch(function(){});
+}
+
+/* ---------- barra de acciones ---------- */
+function buildBar(){
+  var b=document.createElement("div");b.id="kit-bar";b.hidden=true;b.setAttribute("role","toolbar");
+  b.innerHTML='<p class="kit-ref"></p><div class="kit-btns"></div>';
+  document.body.appendChild(b);
+  b.addEventListener("click",function(e){
+    var btn=e.target.closest("button[data-a]");if(!btn||!cur)return;
+    var a=btn.getAttribute("data-a"),rec=cur.rec;
+    if(a==="mark")toggleMark(rec);
+    else if(a==="copy")doCopy(rec);
+    else if(a==="note")openNote(rec);
+    else if(a==="share")doShare(rec);
+    else if(a==="x")closeBar();
+  });
+}
+function renderBarButtons(){
+  var b=$("#kit-bar");if(!b||!cur)return;
+  var has=!!markIndex()[cur.rec.key];
+  $(".kit-ref",b).textContent=cur.rec.ref;
+  $(".kit-btns",b).innerHTML=
+    '<button type="button" data-a="mark" class="'+(has?"on":"")+'" aria-pressed="'+has+'">'+(has?"★ "+T("marked"):"☆ "+T("mark"))+'</button>'+
+    '<button type="button" data-a="copy">⧉ '+T("copy")+'</button>'+
+    '<button type="button" data-a="note">✎ '+T("note")+'</button>'+
+    (navigator.share?'<button type="button" data-a="share">↗ '+T("share")+'</button>':"")+
+    '<span class="sp"></span><button type="button" data-a="x" aria-label="'+T("close")+'">✕</button>';
+}
+function openBar(el,rec){
+  closeBar();cur={el:el,rec:rec};el.classList.add("kit-sel");
+  renderBarButtons();$("#kit-bar").hidden=false;
+}
+function updateBar(){if(cur&&!$("#kit-bar").hidden)renderBarButtons()}
+function closeBar(){
+  if(cur&&cur.el)cur.el.classList.remove("kit-sel");
+  cur=null;var b=$("#kit-bar");if(b)b.hidden=true;
+}
+function closeBarIfGone(){if(cur&&!document.body.contains(cur.el))closeBar()}
+
+/* ---------- nota ---------- */
+function buildNote(){
+  var n=document.createElement("div");n.id="kit-note";n.hidden=true;
+  n.setAttribute("role","dialog");n.setAttribute("aria-modal","true");
+  n.innerHTML='<div class="box"><p class="ref"></p><textarea></textarea><div class="btns"><button type="button" data-n="cancel"></button><button type="button" data-n="save" class="gold"></button></div></div>';
+  document.body.appendChild(n);
+  n.addEventListener("click",function(e){
+    if(e.target===n)return closeNote();
+    var b=e.target.closest("button[data-n]");if(!b)return;
+    if(b.getAttribute("data-n")==="save"){setNote(noteRec,$("textarea",n).value);toast(T("added"))}
+    closeNote();
+  });
+}
+function openNote(rec){
+  noteRec=rec;var n=$("#kit-note"),m=markIndex()[rec.key];
+  $(".ref",n).textContent=T("noteFor")+" "+rec.ref;
+  var ta=$("textarea",n);ta.value=m?m.note||"":"";ta.placeholder=T("notePh");
+  $("[data-n=cancel]",n).textContent=T("cancel");$("[data-n=save]",n).textContent=T("save");
+  n.hidden=false;setTimeout(function(){ta.focus()},30);
+}
+function closeNote(){var n=$("#kit-note");if(n)n.hidden=true;noteRec=null}
+
+/* ---------- panel de marcadores y ajustes ---------- */
+function buildPanel(){
+  var p=document.createElement("div");p.id="kit-panel";p.hidden=true;
+  p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");
+  p.innerHTML='<div class="sheet"></div>';
+  document.body.appendChild(p);
+  p.addEventListener("click",function(e){
+    if(e.target===p)return closePanel();
+    var el=e.target.closest("[data-k]");if(!el)return;
+    var k=el.getAttribute("data-k"),i=+el.getAttribute("data-i");
+    var m=marks();
+    if(k==="close")closePanel();
+    else if(k==="open"&&m[i]){closePanel();goTo(m[i])}
+    else if(k==="note"&&m[i]){openNote(m[i])}
+    else if(k==="del"&&m[i]){m.splice(i,1);store.set("marks",m);afterMarksChange()}
+    else if(k==="theme")setTheme(el.getAttribute("data-v"));
+    else if(k==="export")exportData();
+    else if(k==="import")$("#kit-file").click();
+    else if(k==="install"&&deferredInstall){deferredInstall.prompt();deferredInstall=null;renderPanel()}
+    else if(k==="resume"){closePanel()}
+  });
+  p.addEventListener("input",function(e){if(e.target.id==="kit-filter")renderMarkList(e.target.value)});
+  var f=document.createElement("input");f.type="file";f.id="kit-file";f.accept="application/json,.json";f.hidden=true;
+  document.body.appendChild(f);
+  f.addEventListener("change",function(){importData(f.files&&f.files[0]);f.value=""});
+}
+function renderMarkList(filter){
+  var box=$("#kit-marklist");if(!box)return;
+  var m=marks(),q=String(filter||"").toLowerCase(),out="",n=0;
+  m.forEach(function(k,i){
+    if(q&&(k.ref+" "+k.text+" "+k.note).toLowerCase().indexOf(q)<0)return;n++;
+  });
+  m.slice().map(function(k,i){return {k:k,i:i}}).reverse().forEach(function(o){
+    var k=o.k;
+    if(q&&(k.ref+" "+k.text+" "+(k.note||"")).toLowerCase().indexOf(q)<0)return;
+    out+='<div class="mark"><p class="r">'+esc(k.ref)+'</p>'+
+      (k.text?'<p class="s">'+esc(k.text)+'</p>':"")+
+      (k.note?'<p class="n">'+esc(k.note)+'</p>':"")+
+      '<div class="a"><button type="button" data-k="open" data-i="'+o.i+'">'+T("open")+'</button>'+
+      '<button type="button" data-k="note" data-i="'+o.i+'">✎ '+T("note")+'</button>'+
+      '<button type="button" data-k="del" data-i="'+o.i+'">'+T("del")+'</button></div></div>';
+  });
+  box.innerHTML=m.length?(n?out:'<p class="empty">'+T("noResults")+'</p>'):'<p class="empty">'+T("noMarks")+'</p>';
+}
+function renderPanel(){
+  var s=$("#kit-panel .sheet"),last=store.get("last",null),th=getTheme(),n=marks().length;
+  var keys='<dl class="keys"><dt><kbd>/</kbd></dt><dd>'+T("kSearch")+'</dd><dt><kbd>B</kbd></dt><dd>'+T("kPanel")+'</dd><dt><kbd>T</kbd></dt><dd>'+T("kTheme")+
+    '</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>'+T("kNav")+'</dd><dt><kbd>Esc</kbd></dt><dd>'+T("kEsc")+'</dd></dl>';
+  s.innerHTML='<div class="top"><h2>'+T("panel")+'</h2><button type="button" data-k="close" aria-label="'+T("close")+'">✕</button></div>'+
+    (last&&last.href?'<h3>'+T("resume")+'</h3><a class="resume" data-k="resume" href="'+esc(last.href)+'"><b>'+esc(last.label||last.href)+'</b></a>':"")+
+    '<h3>'+T("marks")+(n?" · "+n:"")+'</h3>'+
+    (n>5?'<input type="search" id="kit-filter" placeholder="'+T("filter")+'" aria-label="'+T("filter")+'">':"")+
+    '<div id="kit-marklist"></div>'+
+    '<h3>'+T("settings")+'</h3>'+
+    '<div class="row"><span>'+T("themeLbl")+'</span><span class="seg" role="group">'+
+      THEMES.map(function(t){return '<button type="button" data-k="theme" data-v="'+t+'" class="'+(t===th?"on":"")+'" aria-pressed="'+(t===th)+'">'+T(t)+'</button>'}).join("")+'</span></div>'+
+    '<div class="row"><span>'+T("backup")+'</span><button type="button" data-k="export">⬇ '+T("exp")+'</button><button type="button" data-k="import">⬆ '+T("imp")+'</button></div>'+
+    (deferredInstall?'<div class="row"><button type="button" data-k="install" class="gold">'+T("install")+'</button></div>':"")+
+    '<h3>'+T("keys")+'</h3>'+keys+
+    '<h3>'+T("tipTitle")+'</h3><p class="empty">'+T("hint")+'</p>';
+  renderMarkList("");
+}
+function openPanel(){
+  lastFocus=document.activeElement;closeBar();renderPanel();$("#kit-panel").hidden=false;
+  var b=$("#kit-panel [data-k=close]");if(b)b.focus();
+}
+function closePanel(){
+  var p=$("#kit-panel");if(!p||p.hidden)return;p.hidden=true;
+  if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}
+}
+
+/* ---------- copia de seguridad ---------- */
+function exportData(){
+  var d={app:APP,version:1,exported:new Date().toISOString(),marks:marks(),prefs:store.get("prefs",{})};
+  var blob=new Blob([JSON.stringify(d,null,1)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=APP+"-marcadores-"+d.exported.slice(0,10)+".json";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},600);
+}
+function importData(file){
+  if(!file)return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{
+      var d=JSON.parse(fr.result);
+      if(!d||!Array.isArray(d.marks))throw new Error("fmt");
+      var cur2=marks(),idx={};cur2.forEach(function(m,i){idx[m.key]=i});var added=0;
+      d.marks.forEach(function(m){
+        if(!m||typeof m.key!=="string"||typeof m.ref!=="string")return;
+        var rec={key:m.key,ref:m.ref.slice(0,200),text:squash(m.text,240),href:typeof m.href==="string"?m.href.slice(0,300):"",data:(m.data&&typeof m.data==="object")?m.data:null,note:typeof m.note==="string"?m.note.slice(0,4000):"",t:+m.t||Date.now()};
+        if(m.key in idx){if(rec.t>(cur2[idx[m.key]].t||0))cur2[idx[m.key]]=rec}
+        else{cur2.push(rec);idx[m.key]=cur2.length-1;added++}
+      });
+      store.set("marks",cur2);afterMarksChange();toast(T("imported")(added));
+    }catch(e){toast(T("badFile"))}
+  };
+  fr.readAsText(file);
+}
+
+/* ---------- navegación ---------- */
+function goTo(rec){
+  if(cfg.go)return cfg.go(rec);
+  if(!rec.href)return;
+  if(location.hash===rec.href)window.dispatchEvent(new HashChangeEvent("hashchange"));
+  else location.hash=rec.href;
+}
+KIT.resumeHTML=function(){
+  var l=store.get("last",null);if(!l||!l.href)return "";
+  return '<div class="kit-resume"><b>'+T("resume")+':</b> <a href="'+esc(l.href)+'">'+esc(l.label||l.href)+'</a></div>';
+};
+
+/* ---------- seguimiento de la posición de lectura ---------- */
+var trk=0;
+function track(){
+  clearTimeout(trk);
+  trk=setTimeout(function(){
+    if(!cfg||!cfg.here)return;
+    var h=null;try{h=cfg.here()}catch(e){}
+    if(h&&h.href)store.set("last",{href:h.href,label:h.label||h.href,t:Date.now()});
+  },700);
+}
+KIT.track=track;
+
+/* ---------- cabecera ---------- */
+function buildHeader(){
+  var mount=document.querySelector(cfg.mount||".bar-in");if(!mount)return;
+  var w=document.createElement("span");w.className="kit-tools";
+  w.innerHTML='<button type="button" id="kit-btn-marks" aria-haspopup="dialog"><span aria-hidden="true">★</span><span class="kit-count"></span></button>'+
+    '<button type="button" id="kit-btn-theme"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button>';
+  mount.appendChild(w);
+  $("#kit-btn-marks").addEventListener("click",openPanel);
+  $("#kit-btn-theme").addEventListener("click",cycleTheme);
+  KIT.relabel();updateCount();
+}
+KIT.relabel=function(){
+  var a=$("#kit-btn-marks"),b=$("#kit-btn-theme");
+  if(a){a.setAttribute("aria-label",T("panel"));a.title=T("panel")+" (B)"}
+  if(b){b.setAttribute("aria-label",T("theme"));b.title=T("theme")+" (T)"}
+  updateBar();
+};
+
+/* ---------- eventos globales ---------- */
+function typing(t){
+  if(!t||!t.tagName)return false;
+  var n=t.tagName;return n==="INPUT"||n==="TEXTAREA"||n==="SELECT"||t.isContentEditable;
+}
+function findNav(dir){
+  var root=(cfg.scope&&cfg.scope())||document;
+  var as=root.querySelectorAll(".nextbook a"),i,t;
+  for(i=0;i<as.length;i++){
+    t=(as[i].textContent||"").trim();
+    if(dir<0&&t.charAt(0)==="←")return as[i];
+    if(dir>0&&t.charAt(t.length-1)==="→")return as[i];
+  }
+  return null;
+}
+function nav(dir){
+  if(dir<0&&cfg.prev)return cfg.prev();
+  if(dir>0&&cfg.next)return cfg.next();
+  var a=findNav(dir);if(a)a.click();
+}
+function bindEvents(){
+  document.addEventListener("click",function(e){
+    var t=e.target;if(!t||!t.closest)return;
+    if(t.closest("a,button,input,select,textarea,summary,label,#kit-bar,#kit-panel,#kit-note"))return;
+    var sel=window.getSelection?String(window.getSelection()):"";if(sel&&sel.length>0)return;
+    var u=t.closest(cfg.units);
+    var root=cfg.scope?cfg.scope():document;
+    if(!u||!root||!root.contains(u)){closeBar();return}
+    var rec=null;try{rec=cfg.unit(u)}catch(err){}
+    if(!rec||!rec.key){closeBar();return}
+    if(cur&&cur.el===u)closeBar();else openBar(u,rec);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"){
+      if(!$("#kit-note").hidden)closeNote();
+      else if(!$("#kit-panel").hidden)closePanel();
+      else if(cur)closeBar();
+      return;
+    }
+    if(e.ctrlKey||e.metaKey||e.altKey||typing(e.target))return;
+    if(!$("#kit-panel").hidden||!$("#kit-note").hidden)return;
+    var k=e.key;
+    if(k==="/"&&cfg.search){e.preventDefault();cfg.search()}
+    else if(k==="b"||k==="B"){e.preventDefault();openPanel()}
+    else if(k==="t"||k==="T"){e.preventDefault();cycleTheme()}
+    else if(k==="?"){e.preventDefault();openPanel()}
+    else if(k==="ArrowLeft"&&!e.shiftKey)nav(-1);
+    else if(k==="ArrowRight"&&!e.shiftKey)nav(1);
+  });
+  window.addEventListener("hashchange",function(){closeBar();track();sched()});
+  window.addEventListener("scroll",track,{passive:true});
+  window.addEventListener("pagehide",function(){clearTimeout(trk);if(cfg.here){var h=null;try{h=cfg.here()}catch(e){}if(h&&h.href)store.set("last",{href:h.href,label:h.label||h.href,t:Date.now()})}});
+  document.addEventListener("visibilitychange",function(){if(document.hidden){clearTimeout(trk);if(cfg.here){var h=null;try{h=cfg.here()}catch(e){}if(h&&h.href)store.set("last",{href:h.href,label:h.label||h.href,t:Date.now()})}}});
+  function net(){var o=$("#kit-offline");if(o){o.textContent=T("offline");o.hidden=navigator.onLine!==false}}
+  window.addEventListener("online",net);window.addEventListener("offline",net);net();
+  var obs=(cfg.observe&&(typeof cfg.observe==="function"?cfg.observe():document.querySelector(cfg.observe)))||document.querySelector("main");
+  if(obs&&window.MutationObserver)new MutationObserver(sched).observe(obs,{childList:true,subtree:true});
+}
+
+/* ---------- arranque ---------- */
+KIT.init=function(c){
+  cfg=c;
+  /* pide al navegador que no borre la copia sin conexión cuando falte espacio */
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+  if(!cfg.units||!cfg.unit)return;
+  var st=document.createElement("style");
+  st.textContent=cfg.units.split(",").map(function(s){return s.trim()+"{cursor:pointer}"}).join("\n");
+  document.head.appendChild(st);
+  var toastEl=document.createElement("div");toastEl.id="kit-toast";toastEl.hidden=true;toastEl.setAttribute("role","status");document.body.appendChild(toastEl);
+  var off=document.createElement("div");off.id="kit-offline";off.hidden=true;document.body.appendChild(off);
+  buildBar();buildNote();buildPanel();buildHeader();bindEvents();
+  refresh();track();
+  if(!KIT.pref("hintShown",false)){
+    setTimeout(function(){
+      var root=cfg.scope?cfg.scope():document;
+      if(root&&root.querySelector(cfg.units)){KIT.setPref("hintShown",true);toast(T("hint"))}
+    },2500);
+  }
+};
+})();
+</script>
