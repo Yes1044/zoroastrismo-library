@@ -6,7 +6,7 @@ import sys, os, json, html, hashlib, base64, importlib, re, argparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'content'))
 
-BOOK_MODULES = ['gathas', 'haptanghaiti', 'yasna_apertura', 'hom_yasht', 'confesion', 'comentarios', 'oraciones', 'vendidad', 'bundahishn']   # orden de lectura
+BOOK_MODULES = ['gathas', 'haptanghaiti', 'yasna_apertura', 'hom_yasht', 'confesion', 'comentarios', 'presentaciones', 'preludio', 'avestico', 'oraciones', 'vendidad', 'bundahishn']   # orden de lectura
 APP_ID = 'zoroastrismo'
 CACHE_PREFIX = 'zoroastrismo'
 E = lambda s: html.escape(s, quote=True)
@@ -57,7 +57,7 @@ HOME = {
   kicker='Textos sagrados del zoroastrismo · en español e inglés',
   h1='Textos zoroástricos',
   sub='La religión de Zaratustra, una de las más antiguas del mundo: Ahura Mazda, los dos espíritus, el Asha y la Mentira, el juicio y la renovación final. Selección del Avesta y de los libros pahlavi, en español y en inglés, para leer sin conexión.',
-  note='<b>Estado de esta edición:</b> hay <b>%d textos</b>; no es todavía el corpus completo. Las <b>Gathas están completas</b> (17 himnos), igual que el <b>Yasna Haptanghaiti</b> (Yasna 35–41, más el 42 como adjunto), y están los <b>Yasnas 1–8</b> (apertura de la liturgia): el inglés es la versión de L. H. Mills (1887, dominio público) y el español es mi traducción de trabajo a partir de ella. Las oraciones, el Vendidad y el Bundahishn son una selección propia. <b>Todo está pendiente de revisión por un especialista.</b> El mapa de abajo dice qué está incluido y qué falta.',
+  note='<b>Estado de esta edición:</b> hay <b>%d textos</b>; no es todavía el corpus completo. Las <b>Gathas están completas</b> (17 himnos), igual que el <b>Yasna Haptanghaiti</b> (Yasna 35–41, más el 42 como adjunto), y están los <b>Yasnas 1–27</b> (los 22–27 con las abreviaciones de la edición base): el inglés es la versión de L. H. Mills (1887, dominio público) y el español es mi traducción de trabajo a partir de ella. Las oraciones, el Vendidad y el Bundahishn son una selección propia. <b>Todo está pendiente de revisión por un especialista.</b> El mapa de abajo dice qué está incluido y qué falta.',
   start='<b>Por dónde empezar:</b> las Oraciones fundamentales son lo más breve y lo más recitado. Yasna 30, en las Gathas, expone la idea central: los dos espíritus gemelos y la elección entre ellos. El Bundahishn cuenta la historia completa, de la creación a la renovación final.',
   how='Arriba, <b style="color:var(--gold)">Libros</b> abre la lista de textos y <b style="color:var(--gold)">Índice</b> las secciones del que estás leyendo. <b style="color:var(--gold)">Buscar</b> encuentra palabras («Asha», «Mazda», «Yima») y referencias («yasna 30»). Toca un párrafo para copiarlo, marcarlo o anotarlo. Todo funciona sin conexión.',
   h_how='Cómo moverte por la página', h_gloss='Glosario breve', h_map='Mapa del corpus: qué hay y qué falta',
@@ -69,7 +69,7 @@ HOME = {
   kicker='Sacred texts of Zoroastrianism · in Spanish and English',
   h1='Zoroastrian Texts',
   sub='The religion of Zarathustra, one of the oldest in the world: Ahura Mazda, the two spirits, Asha and the Lie, the judgement and the final renovation. A selection from the Avesta and the Pahlavi books, in Spanish and English, to read offline.',
-  note='<b>State of this edition:</b> there are <b>%d texts</b>; it is not yet the complete corpus. The <b>Gathas are complete</b> (17 hymns), as is the <b>Yasna Haptanghaiti</b> (Yasna 35–41, plus 42 as an appendix), and <b>Yasnas 1–8</b> (the opening of the liturgy) are included: the English is L. H. Mills\'s version (1887, public domain) and the Spanish is my working translation from it. The prayers, the Vendidad and the Bundahishn are a selection of my own. <b>Everything is pending review by a specialist.</b> The map below says what is included and what is missing.',
+  note='<b>State of this edition:</b> there are <b>%d texts</b>; it is not yet the complete corpus. The <b>Gathas are complete</b> (17 hymns), as is the <b>Yasna Haptanghaiti</b> (Yasna 35–41, plus 42 as an appendix), and <b>Yasnas 1–27</b> are included (22–27 with the abbreviations of the base edition): the English is L. H. Mills\'s version (1887, public domain) and the Spanish is my working translation from it. The prayers, the Vendidad and the Bundahishn are a selection of my own. <b>Everything is pending review by a specialist.</b> The map below says what is included and what is missing.',
   start='<b>Where to start:</b> the Fundamental Prayers are the shortest and the most recited. Yasna 30, in the Gathas, sets out the central idea: the two twin spirits and the choice between them. The Bundahishn tells the whole story, from creation to the final renovation.',
   how='At the top, <b style="color:var(--gold)">Books</b> opens the list of texts and <b style="color:var(--gold)">Index</b> the sections of the one you are reading. <b style="color:var(--gold)">Search</b> finds words (“Asha”, “Mazda”, “Yima”) and references (“yasna 30”). Tap a paragraph to copy, bookmark or annotate it. Everything works offline.',
   h_how='How to move around', h_gloss='Short glossary', h_map='Corpus map: what is here and what is missing',

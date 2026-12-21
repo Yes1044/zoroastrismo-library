@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Hom Yasht. Yasnas 9–11 (71 estrofas).
+"""Hom Yasht. Yasnas 9–11 (68 estrofas).
 Inglés: L. H. Mills, SBE 31 (1887), dominio público, OCR corregido. Español: traducción de trabajo desde Mills."""
 import json, os, html
 from yasna_apertura import paras, nota
@@ -68,7 +68,7 @@ TEXT = dict(
  id='hom_yasht', group=('Avesta · Yasna', 'Avesta · Yasna'),
  title=('Hom Yasht · Yasnas 9–11', 'Hom Yasht · Yasnas 9–11'),
  kicker=('Yasnas 9–11 · versión de L. H. Mills (1887)', 'Yasnas 9–11 · version by L. H. Mills (1887)'),
- meta=('Yasnas 9–11 · 71 estrofas · unos 25 min', 'Yasnas 9–11 · 71 stanzas · about 25 min'),
+ meta=('Yasnas 9–11 · 68 estrofas · unos 25 min', 'Yasnas 9–11 · 68 stanzas · about 25 min'),
  blurb=('El diálogo de Zaratustra con Haoma: los primeros preparadores del Haoma, sus hijos y hazañas, y las súplicas al dios.',
         'Zarathustra’s dialogue with Haoma: the first preparers of Haoma, their sons and deeds, and the prayers to the god.'),
  sub=('Los Yasnas 9 a 11 (el Hom Yasht llega hasta 11.11), en la versión inglesa de L. H. Mills (1887, dominio público) y en una traducción española de trabajo hecha a partir de ella.',

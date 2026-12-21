@@ -11,7 +11,7 @@ TEXT = dict(
         'The “Book of Primal Creation” in Middle Persian: the existence of Ohrmazd and Ahriman at the beginning and the final renovation of the world (Frashegird).'),
  sub=('El Bundahishn es la gran cosmogonía de la tradición pahlavi: cuenta la creación, la lucha de los dos espíritus y el fin de los tiempos. Esta versión es un compendio fiel al contenido de los capítulos 1 y 30, no una traducción literal; la traducción íntegra queda pendiente.',
       'The Bundahishn is the great cosmogony of the Pahlavi tradition: it tells of creation, the struggle of the two spirits and the end of time. This version is a digest faithful to the content of chapters 1 and 30, not a literal translation; the full translation is still pending.'),
- credit=('Fuente: compendio propio, hecho para esta página a partir del persa medio y de la traducción de E. W. West (Sacred Books of the East, vol. 5, 1880; dominio público). No es traducción literal. Pendiente de traducción íntegra.',
+ credit=('Fuente: compendio propio, hecho para esta página a partir del persa medio y de la traducción de E. W. West (Sacred Books of the East, vol. 5, 1880; dominio público). No es traducción literal ni texto completo; no se registró qué edición del original se usó. Pendiente de traducción íntegra.',
          'Source: own digest made for this page from Middle Persian and the translation by E. W. West (Sacred Books of the East, vol. 5, 1880; public domain). Not a literal translation. Full translation pending.'),
  legend=('Compendio: sigue el orden de los capítulos, pero resume los pasajes repetitivos.',
          'Digest: it follows the order of the chapters but condenses repetitive passages.'),

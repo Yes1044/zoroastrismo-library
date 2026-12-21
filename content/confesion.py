@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Yasna 12–18: confesión de fe, invocaciones y dedicatorias (55 estrofas).
+"""Yasna 12–18: confesión de fe, invocaciones y dedicatorias (45 estrofas).
 Inglés: L. H. Mills, SBE 31 (1887), OCR corregido. Español: traducción de trabajo desde Mills."""
 import json, os
 from yasna_apertura import paras, nota, TEXT as _A
@@ -62,7 +62,7 @@ TEXT = dict(
  id='confesion', group=('Avesta · Yasna', 'Avesta · Yasna'),
  title=('Yasna 12–18 · confesión e invocaciones', 'Yasna 12–18 · confession and invocations'),
  kicker=('Yasna 12–18 · versión de L. H. Mills (1887)', 'Yasna 12–18 · version by L. H. Mills (1887)'),
- meta=('Yasna 12–18 · 55 estrofas · unos 22 min', 'Yasna 12–18 · 55 stanzas · about 22 min'),
+ meta=('Yasna 12–18 · 45 estrofas · unos 22 min', 'Yasna 12–18 · 45 stanzas · about 22 min'),
  blurb=('La confesión mazdeísta, con su abjuración de los Daévas, seguida de invocaciones y dedicatorias.', 'The Mazdayasnian confession, with its abjuration of the Daévas, followed by invocations and dedications.'),
  sub=('Los Yasnas 12 a 18 en la versión inglesa de L. H. Mills (1887, dominio público) y en una traducción española de trabajo hecha a partir de ella.', 'Yasnas 12 to 18 in the English version by L. H. Mills (1887, public domain) and in a working Spanish translation made from it.'),
  src=('<b>Inglés:</b> L. H. Mills, SBE 31 (1887), dominio público, OCR corregido. <b>Español:</b> traducción de trabajo propia a partir de Mills.', '<b>English:</b> L. H. Mills, SBE 31 (1887), public domain, OCR corrected. <b>Spanish:</b> own working translation from Mills.'),

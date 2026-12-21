@@ -12,7 +12,7 @@ TEXT = dict(
         'Two narratives from the book “against the daevas”: King Yima and the shelter he builds before the devastating winter, and the temptation of Zarathustra by Angra Mainyu.'),
  sub=('El Vendidad (Videvdad) tiene veintidós capítulos o fargards, sobre todo de leyes de pureza. Los fargards 2 y 19 son relatos míticos. Esta versión es un compendio narrativo, fiel al contenido pero no literal; la traducción íntegra del Vendidad queda pendiente.',
       'The Vendidad (Videvdad) has twenty-two chapters or fargards, mostly purity laws. Fargards 2 and 19 are mythical narratives. This version is a narrative digest, faithful in content but not literal; the full translation of the Vendidad is still pending.'),
- credit=('Fuente: compendio propio, hecho para esta página a partir del avéstico reciente y de la traducción de J. Darmesteter (Sacred Books of the East, vol. 4, 1880; dominio público). No es traducción literal. Pendiente de traducción íntegra.',
+ credit=('Fuente: compendio propio, hecho para esta página a partir del avéstico reciente y de la traducción de J. Darmesteter (Sacred Books of the East, vol. 4, 1880; dominio público). No es traducción literal ni texto completo; no se registró qué edición del original se usó. Pendiente de traducción íntegra.',
          'Source: own digest made for this page from Young Avestan and the translation by J. Darmesteter (Sacred Books of the East, vol. 4, 1880; public domain). Not a literal translation. Full translation pending.'),
  legend=('Compendio: sigue el orden y el contenido del texto, pero resume las fórmulas repetidas.',
          'Digest: it follows the order and content of the text but condenses repeated formulas.'),

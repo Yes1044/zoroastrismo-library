@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Yasna 19–21: los tres comentarios (Zand) a las fórmulas sagradas (65 estrofas).
+"""Yasna 19–21: los tres comentarios (Zand) a las fórmulas sagradas (31 unidades con texto).
 Inglés: L. H. Mills, SBE 31 (1887), OCR cotejado y corregido (comentarios_en.py).
 Español: traducción de trabajo desde Mills. Las cuatro voces se mantienen separadas en cada capítulo."""
 import html
@@ -183,6 +183,7 @@ for n in ['19', '20', '21']:
                 continue
             L.append(stz(lbl, (ES_ST[n][k] if i == 0 else t))); k += 1
         L.append(voz('mills', i))
+        L.append('<p class="nota-fil">%s</p>' % ('Se reproducen todas las notas del capítulo, salvo lo ilegible en el OCR: «[…]», la 262:10 resumida y una frase final de la 259:5 omitida.', 'All the chapter’s notes are reproduced, except what is illegible in the OCR: “[…]”, note 262:10 summarised and a final sentence of 259:5 omitted.')[i])
         for code, en, es in NF[n]:
             L.append(nm(code, es if i == 0 else en, i))
         L.append(voz('proj', i))
