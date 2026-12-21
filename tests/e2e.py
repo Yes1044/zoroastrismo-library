@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(800)
     check('home visible', pg.locator('#view-inicio').is_visible())
     check('home hero h1', pg.locator('#view-inicio .lx-es h1').inner_text() == 'Textos zoroástricos')
-    check('4 book rows (es)', pg.locator('#view-inicio .lx-es a.bookrow').count() == 4)
+    check('9 book rows (es)', pg.locator('#view-inicio .lx-es a.bookrow').count() == 9)
     if SHOTS: pg.screenshot(path=SHOTS + '/01-inicio.png')
     pg.goto(URL + '#gathas-3'); pg.wait_for_timeout(400)
     check('gathas view shown', pg.locator('#view-gathas').is_visible() and not pg.locator('#view-inicio').is_visible())
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.click('#btn-index'); pg.wait_for_timeout(200)
     check('index lists 17 sections', pg.locator('#drawer-body a').count() == 17, pg.locator('#drawer-body a').count())
     pg.click('#btn-close')
-    pg.click('#btn-books'); check('books drawer lists 4', pg.locator('#drawer-body a').count() == 4); pg.click('#btn-close')
+    pg.click('#btn-books'); check('books drawer lists 9', pg.locator('#drawer-body a').count() == 9); pg.click('#btn-close')
     # búsqueda
     pg.click('#btn-search'); pg.fill('#q', 'yasna 30'); pg.wait_for_timeout(300)
     check('search by reference', pg.locator('#results a').count() >= 1 and 'Yasna 30' in pg.locator('#results a').first.inner_text(), pg.locator('#results a').first.inner_text()[:60])
