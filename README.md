@@ -1,3 +1,5 @@
+#Yes, this project is vibecoded. But it has manual review, and it's still being reviewed to this day (if I remember to update this README). It's still being worked on. The complete corpus isn't finished yet.
+
 # Textos zoroástricos
 
 Biblioteca de textos sagrados del zoroastrismo (Avesta y libros pahlavi) en **español e inglés**, como página única y **PWA** que funciona **sin conexión**. Misma plantilla que Textos gnósticos, Biblia Testamentum, Coranic Library y Jewish Library: cabecera compartida, kit de lectura (tema claro/oscuro, marcadores con notas, copiar cita, «continuar leyendo», atajos, copia de seguridad), búsqueda y service worker.
