@@ -1,4 +1,6 @@
-# Yes, this project is vibecoded. But it has manual review, and it's still being reviewed to this day (if I remember to update this README). It's still being worked on. The complete corpus isn't finished yet.
+# Yes, this project is vibecoded.
+
+But it has manual review, and it's still being reviewed to this day (if I remember to update this README). It's still being worked on. The complete corpus isn't finished yet.
 
 # Textos zoroástricos
 
